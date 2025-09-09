@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InvestCI - Bourse de Côte d'Ivoire</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+        }
+        .card-shadow {
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        .stock-card {
+            transition: all 0.3s ease;
+        }
+        .stock-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        .price-up {
+            color: #10b981;
+        }
+        .price-down {
+            color: #ef4444;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+
+    
+    <!-- Header -->
+    <header class="gradient-bg text-white py-4 shadow-lg">
+        <div class="container mx-auto px-6">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
+                        <span class="text-blue-600 font-bold text-xl">🇨🇮</span>
+                    </div>
+                    <h1 class="text-2xl font-bold">InvestCI</h1>
+                </div>
+                <div class="flex items-center space-x-6">
+                    <div class="text-right">
+                        <p class="text-sm opacity-90">Solde disponible</p>
+                        <p class="text-xl font-bold" id="headerBalance">0 F</p>
+                    </div>
+                    <button onclick="openRechargeModal()" 
+                            class="bg-green-500 hover:bg-green-600 text-white px-6 py-2 rounded-lg font-semibold transition flex items-center space-x-2">
+                        <span>+</span>
+                        <span>Recharger</span>
+                    </button>
+                    <button onclick="logout()" 
+                            class="bg-white bg-opacity-20 hover:bg-opacity-30 text-white px-4 py-2 rounded-lg transition">
+                        Déconnexion
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-6 py-8">
+        <!-- Portfolio Overview -->
+        <div class="bg-white rounded-xl card-shadow p-6 mb-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Vue d'ensemble du portefeuille</h2>
+            <div class="grid md:grid-cols-4 gap-6">
+                <div class="text-center p-4 bg-blue-50 rounded-lg">
+                    <h3 class="text-sm font-semibold text-blue-800 mb-2">Solde Total</h3>
+                    <p class="text-2xl font-bold text-blue-600" id="totalBalance">0 F</p>
+                </div>
+                <div class="text-center p-4 bg-green-50 rounded-lg">
+                    <h3 class="text-sm font-semibold text-green-800 mb-2">Actions Détenues</h3>
+                    <p class="text-2xl font-bold text-green-600" id="stocksValue">0 F</p>
+                </div>
+                <div class="text-center p-4 bg-purple-50 rounded-lg">
+                    <h3 class="text-sm font-semibold text-purple-800 mb-2">Gains/Pertes</h3>
+                    <p class="text-2xl font-bold text-purple-600" id="totalGains">0 F</p>
+                </div>
+                <div class="text-center p-4 bg-orange-50 rounded-lg">
+                    <h3 class="text-sm font-semibold text-orange-800 mb-2">Rendement</h3>
+                    <p class="text-2xl font-bold text-orange-600" id="totalReturn">0%</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stock Market -->
+        <div class="bg-white rounded-xl card-shadow p-6 mb-8">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">Bourse Régionale des Valeurs Mobilières (BRVM)</h2>
+                <p class="text-sm text-gray-600">Prix minimum d'achat: 50 000 F CFA</p>
+            </div>
+            
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6" id="stocksContainer">
+                <!-- Stocks will be populated by JavaScript -->
+            </div>
+        </div>
+
+        <!-- My Stocks -->
+        <div class="bg-white rounded-xl card-shadow p-6">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Mes Actions</h2>
+            <div id="myStocksContainer">
+                <p class="text-gray-500 text-center py-8">Vous ne possédez aucune action pour le moment</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Recharge Modal -->
+    <div id="rechargeModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-8 max-w-md w-full mx-4">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6">Recharger mon compte</h3>
+            
+            <div class="mb-6">
+                <label class="block text-gray-700 font-semibold mb-2">Montant (F)</label>
+                <input type="number" id="rechargeAmount" min="50000" placeholder="50000" 
+                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                <p class="text-sm text-gray-500 mt-1">Montant minimum: 50 000 F</p>
+            </div>
+            
+            <div class="mb-6">
+                <label class="block text-gray-700 font-semibold mb-2">Méthode de paiement</label>
+                <div class="w-full px-4 py-3 border border-gray-300 rounded-lg bg-blue-50 text-blue-800 font-semibold">
+                    Wave uniquement
+                </div>
+            </div>
+            
+            <button onclick="processRecharge()" 
+                    class="w-full bg-blue-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-blue-700 transition mb-4">
+                Continuer
+            </button>
+            
+            <button onclick="closeRechargeModal()" 
+                    class="w-full bg-gray-300 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-400 transition">
+                Annuler
+            </button>
+        </div>
+    </div>
+
+    <!-- Payment Instructions Modal -->
+    <div id="paymentModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-8 max-w-md w-full mx-4">
+            <h3 class="text-2xl font-bold text-gray-800 mb-4">Instructions de paiement</h3>
+            <div id="paymentInstructions" class="mb-6">
+                <!-- Instructions will be populated by JavaScript -->
+            </div>
+            <div class="mb-6">
+                <label class="block text-gray-700 font-semibold mb-2">Capture d'écran de la transaction</label>
+                <input type="file" id="screenshot" accept="image/*" 
+                       class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                <p class="text-sm text-gray-500 mt-2">Téléchargez la preuve de votre transaction</p>
+            </div>
+            <div class="flex space-x-4">
+                <button onclick="closePaymentModal()" 
+                        class="flex-1 bg-gray-300 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-400 transition">
+                    Retour
+                </button>
+                <button onclick="confirmPayment()" 
+                        class="flex-1 bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition">
+                    Confirmer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Buy Stock Modal -->
+    <div id="buyStockModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-8 max-w-md w-full mx-4">
+            <h3 class="text-2xl font-bold text-gray-800 mb-4">Acheter des actions</h3>
+            <div id="stockInfo" class="mb-6">
+                <!-- Stock info will be populated by JavaScript -->
+            </div>
+            <div class="mb-6">
+                <label class="block text-gray-700 font-semibold mb-2">Montant à investir (F)</label>
+                <input type="number" id="buyAmount" min="50000" placeholder="50000" 
+                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                <p class="text-sm text-gray-500 mt-1">Minimum: 50 000 F</p>
+            </div>
+            <div class="flex space-x-4">
+                <button onclick="closeBuyModal()" 
+                        class="flex-1 bg-gray-300 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-400 transition">
+                    Annuler
+                </button>
+                <button onclick="confirmBuy()" 
+                        class="flex-1 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition">
+                    Acheter
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let userBalance = 0;
+        let userStocks = {};
+        let currentStock = null;
+        let pendingRecharge = 0;
+
+        const stocks = [
+            { id: 'SIFCA', name: 'SIFCA Group', price: 49000, change: 1.8, sector: 'Agro-industrie' },
+            { id: 'SOGB', name: 'Société Générale Côte d\'Ivoire', price: 125000, change: -0.5, sector: 'Banque' },
+            { id: 'PALM', name: 'PALMCI', price: 95000, change: 2.3, sector: 'Agro-industrie' },
+            { id: 'ECOBANK', name: 'Ecobank Côte d\'Ivoire', price: 110000, change: 0.8, sector: 'Banque' },
+            { id: 'SOLIBRA', name: 'SOLIBRA', price: 75000, change: -1.2, sector: 'Brasserie' },
+            { id: 'CFAO', name: 'CFAO Motors CI', price: 135000, change: 1.5, sector: 'Automobile' },
+            { id: 'ORANGE', name: 'Orange Côte d\'Ivoire', price: 165000, change: 2.1, sector: 'Télécoms' },
+            { id: 'BICICI', name: 'BICICI', price: 98000, change: 0.3, sector: 'Banque' },
+            { id: 'SAPH', name: 'SAPH', price: 88000, change: 1.9, sector: 'Agro-industrie' },
+            { id: 'NSIA', name: 'NSIA Banque CI', price: 142000, change: -0.7, sector: 'Banque' }
+        ];
+
+        function updateDisplay() {
+            const stocksValue = Object.values(userStocks).reduce((total, stock) => total + stock.value, 0);
+            const totalGains = Object.values(userStocks).reduce((total, stock) => total + stock.gains, 0);
+            const totalReturn = stocksValue > 0 ? ((totalGains / stocksValue) * 100).toFixed(1) : 0;
+
+            document.getElementById('headerBalance').textContent = userBalance.toLocaleString() + ' F';
+            document.getElementById('totalBalance').textContent = (userBalance + stocksValue).toLocaleString() + ' F';
+            document.getElementById('stocksValue').textContent = stocksValue.toLocaleString() + ' F';
+            document.getElementById('totalGains').textContent = totalGains.toLocaleString() + ' F';
+            document.getElementById('totalReturn').textContent = totalReturn + '%';
+        }
+
+        function renderStocks() {
+            const container = document.getElementById('stocksContainer');
+            container.innerHTML = stocks.map(stock => `
+                <div class="stock-card bg-white border border-gray-200 rounded-lg p-6 cursor-pointer" onclick="openBuyModal('${stock.id}')">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 class="font-bold text-lg text-gray-800">${stock.id}</h3>
+                            <p class="text-sm text-gray-600">${stock.name}</p>
+                            <p class="text-xs text-gray-500">${stock.sector}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-bold text-lg">${stock.price.toLocaleString()} F</p>
+                            <p class="text-sm ${stock.change >= 0 ? 'price-up' : 'price-down'}">
+                                ${stock.change >= 0 ? '+' : ''}${stock.change}%
+                            </p>
+                        </div>
+                    </div>
+                    <button class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition">
+                        Acheter
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function renderMyStocks() {
+            const container = document.getElementById('myStocksContainer');
+            const myStocksList = Object.values(userStocks);
+            
+            if (myStocksList.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center py-8">Vous ne possédez aucune action pour le moment</p>';
+                return;
+            }
+
+            container.innerHTML = myStocksList.map(stock => `
+                <div class="border border-gray-200 rounded-lg p-4 mb-4">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h4 class="font-bold text-lg">${stock.symbol}</h4>
+                            <p class="text-sm text-gray-600">${stock.shares} actions</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-bold">${stock.value.toLocaleString()} F</p>
+                            <p class="text-sm ${stock.gains >= 0 ? 'price-up' : 'price-down'}">
+                                ${stock.gains >= 0 ? '+' : ''}${stock.gains.toLocaleString()} F
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openRechargeModal() {
+            document.getElementById('rechargeModal').classList.remove('hidden');
+        }
+
+        function closeRechargeModal() {
+            document.getElementById('rechargeModal').classList.add('hidden');
+        }
+
+        function processRecharge() {
+            const amount = parseInt(document.getElementById('rechargeAmount').value);
+
+            if (!amount || amount < 50000) {
+                alert('Le montant minimum de recharge est de 50 000 F');
+                return;
+            }
+
+            pendingRecharge = amount;
+            
+            const instructions = `
+                <div class="bg-blue-50 p-4 rounded-lg">
+                    <h4 class="font-bold mb-3 text-blue-800">Paiement Wave</h4>
+                    <p class="mb-2"><strong>Numéro:</strong> 07-05-23-00-33</p>
+                    <p class="mb-2"><strong>Montant:</strong> ${amount.toLocaleString()} F CFA</p>
+                    <div class="mt-3 p-3 bg-yellow-50 border-l-4 border-yellow-400">
+                        <p class="text-sm text-yellow-800">
+                            <strong>Instructions:</strong><br>
+                            1. Ouvrez votre app Wave<br>
+                            2. Envoyez ${amount.toLocaleString()} F au 07-05-23-00-33<br>
+                            3. Prenez une capture d'écran de la confirmation<br>
+                            4. Téléchargez la capture ci-dessous
+                        </p>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('paymentInstructions').innerHTML = instructions;
+            closeRechargeModal();
+            document.getElementById('paymentModal').classList.remove('hidden');
+        }
+
+        function closePaymentModal() {
+            document.getElementById('paymentModal').classList.add('hidden');
+        }
+
+        function confirmPayment() {
+            const screenshot = document.getElementById('screenshot').files[0];
+            if (!screenshot) {
+                alert('Veuillez télécharger une capture d\'écran de votre transaction');
+                return;
+            }
+
+            alert('Transaction en cours de vérification. Vous recevrez une confirmation sous 24h.');
+            closePaymentModal();
+            
+            // Simulate payment confirmation after 3 seconds
+            setTimeout(() => {
+                userBalance += pendingRecharge;
+                updateDisplay();
+                alert(`Recharge confirmée! ${pendingRecharge.toLocaleString()} F ajoutés à votre compte.`);
+                pendingRecharge = 0;
+            }, 3000);
+        }
+
+        function openBuyModal(stockId) {
+            const stock = stocks.find(s => s.id === stockId);
+            currentStock = stock;
+            
+            document.getElementById('stockInfo').innerHTML = `
+                <div class="bg-gray-50 p-4 rounded-lg">
+                    <h4 class="font-bold text-lg">${stock.name} (${stock.id})</h4>
+                    <p class="text-2xl font-bold text-blue-600">${stock.price.toLocaleString()} F</p>
+                    <p class="text-sm text-gray-600">${stock.sector}</p>
+                </div>
+            `;
+            
+            document.getElementById('buyStockModal').classList.remove('hidden');
+        }
+
+        function closeBuyModal() {
+            document.getElementById('buyStockModal').classList.add('hidden');
+            currentStock = null;
+        }
+
+        function confirmBuy() {
+            const amount = parseInt(document.getElementById('buyAmount').value);
+            
+            if (!amount || amount < 50000) {
+                alert('Le montant minimum d\'achat est de 50 000 F');
+                return;
+            }
+
+            if (amount > userBalance) {
+                alert('Solde insuffisant. Veuillez recharger votre compte.');
+                return;
+            }
+
+            const shares = Math.floor(amount / currentStock.price);
+            const actualAmount = shares * currentStock.price;
+
+            if (userStocks[currentStock.id]) {
+                userStocks[currentStock.id].shares += shares;
+                userStocks[currentStock.id].value += actualAmount;
+            } else {
+                userStocks[currentStock.id] = {
+                    symbol: currentStock.id,
+                    name: currentStock.name,
+                    shares: shares,
+                    value: actualAmount,
+                    gains: 0
+                };
+            }
+
+            userBalance -= actualAmount;
+            updateDisplay();
+            renderMyStocks();
+
+            alert(`Achat confirmé! ${shares} actions ${currentStock.id} pour ${actualAmount.toLocaleString()} F`);
+            closeBuyModal();
+        }
+
+        function logout() {
+            if (confirm('Êtes-vous sûr de vouloir vous déconnecter?')) {
+                alert('Déconnexion réussie!');
+            }
+        }
+
+        // Initialize the application
+        renderStocks();
+        updateDisplay();
+        renderMyStocks();
+
+        // Simulate stock price updates every 10 seconds
+        setInterval(() => {
+            stocks.forEach(stock => {
+                const change = (Math.random() - 0.5) * 2; // Random change between -1% and +1%
+                stock.change = parseFloat(change.toFixed(1));
+                stock.price = Math.max(50000, Math.floor(stock.price * (1 + change/100)));
+            });
+            renderStocks();
+            
+            // Update user stocks gains
+            Object.keys(userStocks).forEach(stockId => {
+                const stock = stocks.find(s => s.id === stockId);
+                if (stock) {
+                    const currentValue = userStocks[stockId].shares * stock.price;
+                    userStocks[stockId].gains = currentValue - userStocks[stockId].value;
+                }
+            });
+            updateDisplay();
+            renderMyStocks();
+        }, 10000);
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97c9f415204cb7a4',t:'MTc1NzQ1NTE3NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
